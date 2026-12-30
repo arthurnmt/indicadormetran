@@ -41,7 +41,7 @@ function junta(lst) {
 }
 async function carrega(priv) {
   const idx = await busca('dados/indice.json');
-  const dias = idx.dias.slice(-250);
+  const dias = idx.dias.slice(-240);
   const lidos = (await Promise.all(dias.map(d => abre(priv, `dados/${d}.json`).catch(() => null)))).filter(Boolean);
   if (!lidos.length) throw new Error('rede');
   SERIE = lidos; D = junta(lidos);
@@ -71,7 +71,7 @@ function topo() {
   if (c) l.push(['Boi China, a prazo', n2(c.valor), 'Goiás, preço bruto, Scot']);
   if (g?.preco) l.push(['Média dos negócios', n2(g.preco), `Goiás, Agrobrazil, ${dia(g.ref)}`]);
   if (s) l.push(['Diferencial de base', `${n2(s.base_rs)}`, `R$/@ contra São Paulo, à vista.` + (s.base_pct != null ? ` Base publicada pela Scot: ${n2(s.base_pct)}%.` : '')]);
-  if (g) l.push(['Escala de abate', `${f1.format(g.escala)} dias`, g.semanal ? 'Goiás, média da semana, Agrobrazil' : 'Goiás, Agrobrazil']);
+  if (g) l.push(['Escala de abate', `${f1.format(g.escala)} dias`, `Goiás, ${g.semanal ? 'média da semana, ' : ''}Agrobrazil, ${dia(g.ref)}`]);
   $('#lista-boi').replaceChildren(...l.map(([t, v, o]) => el('div', {}, el('dt', {}, t), el('dd', {}, v), o ? el('small', {}, o) : null)));
 }
 function regua() {
@@ -158,7 +158,7 @@ function historico() {
 }
 function fontes() {
   const h = new Date(D.gerado), fl = D.falhas || [];
-  $('#fontes-sub').textContent = `Última leitura em ${h.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}. O site lê as fontes três vezes por dia, de segunda a sexta.` + (fl.length ? ` Sem resposta nesta leitura: ${fl.join('; ')}. Nesses casos vale o último preço lido, com a data dele.` : '');
+  $('#fontes-sub').textContent = `Última leitura em ${h.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}. O site lê as fontes três vezes por dia, de segunda a sexta. A Agrobrazil e o IFAG não aceitam leitura automática: neles vale a data que aparece ao lado do preço.` + (fl.length ? ` Sem resposta nesta leitura: ${fl.join('; ')}. Nesses casos vale o último preço lido, com a data dele.` : '');
   const l = [['Scot Consultoria', SC + 'boi-gordo/', 'Boi, boi China, base, futuro, reposição e milho'], ['Cotação do Dia', CD + 'boi-gordo/goias/', 'Boi, milho, sorgo e farelo por cidade de Goiás'], ['Agrobrazil, no Notícias Agrícolas', D.agrobrazil?.link || 'https://www.noticiasagricolas.com.br/analises/boi-agrobrazil/', 'Escala de abate e média dos negócios'], ['IFAG, no DadoAgro', 'https://dadoagro.com.br/cotacoes/nelore_macho_13_24/go', 'Nelore por idade, praça a praça'], ['Conab', CB, 'Ureia, MAP, superfosfato, ureia pecuária e caroço'], ['MilhoSoja', 'https://www.milhosoja.com.br/', 'Milheto']];
   $('#l-fontes').replaceChildren(...l.map(([n, u, q]) => el('li', {}, L(u, n), el('span', {}, q))));
 }

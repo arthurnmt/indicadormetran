@@ -18,8 +18,6 @@ UA = {"User-Agent": "indicadormetran/1.0 (painel particular; +https://github.com
       "Accept-Language": "pt-BR,pt;q=0.9"}
 SCOT = "https://www.scotconsultoria.com.br/cotacoes/"
 CDD = "https://cotacaododia.com/"
-NA = "https://www.noticiasagricolas.com.br"
-DADO = "https://dadoagro.com.br/cotacoes/"
 CONAB = "https://portaldeinformacoes.conab.gov.br/downloads/arquivos/"
 MILHETO = "https://www.milhosoja.com.br/goias/preco-do-milheto-goias-go-cotacao-do-dia/"
 # Praças do sul goiano no entorno de Piracanjuba, Morrinhos e Cromínia.
@@ -61,7 +59,7 @@ def baixa(url, cod=None):
 
 def tabelas(html):
     out = []
-    for t in BeautifulSoup(html, "html.parser").find_all("table"):
+    for t in BeautifulSoup(html, "html5lib").find_all("table"):
         out.append([[re.sub(r"\s+", " ", c.get_text(" ", strip=True)) for c in tr.find_all(["td", "th"])]
                     for tr in t.find_all("tr")])
     return out
@@ -149,6 +147,7 @@ def pracas(d, chave, html, lo, hi):
         sul=round(mean(s), 2) if s else None, n_sul=len(s))
 
 
+# O Notícias Agrícolas e o DadoAgro recusam robôs (403): estas duas só rodam em leitura assistida.
 def agrobrazil(d, html, link):
     txt = re.sub(r"\s+", " ", BeautifulSoup(html, "html.parser").get_text(" "))
     p = re.search(r"Goiás \(GO\):(.*?)(?:Mato Grosso \(MT\)|Minas Gerais \(MG\)|Pará \(PA\)|São Paulo \(SP\)|📲|$)", txt)[1]
@@ -248,9 +247,9 @@ def cifra(obj, destino):
 
 
 def grava(d):
-    dia = d["gerado"][:10]
-    cifra(d, f"{RAIZ}/dados/{dia}.json")
-    dias = sorted(f[:-5] for f in os.listdir(f"{RAIZ}/dados") if re.match(r"\d{4}-\d\d-\d\d\.json$", f))
+    nome = d["gerado"][:10] + "-" + d["gerado"][11:16].replace(":", "")
+    cifra(d, f"{RAIZ}/dados/{nome}.json")
+    dias = sorted(f[:-5] for f in os.listdir(f"{RAIZ}/dados") if re.match(r"\d{4}-\d\d-\d\d-\d{4}\.json$", f))
     json.dump(dict(dias=dias, leitura=d["gerado"]), open(f"{RAIZ}/dados/indice.json", "w"))
 
 
@@ -275,15 +274,6 @@ def main():
                            ("farelo", "farelo-de-soja", 600, 6000)):
         tenta(f"Cotação do Dia, {ch}", lambda ch=ch, sl=sl, lo=lo, hi=hi: pracas(d, ch, baixa(f"{CDD}{sl}/goias/"), lo, hi))
 
-    def agro():
-        lista = baixa(NA + "/analises/boi-agrobrazil/")
-        link = NA + re.search(r'href="(?:https://www\.noticiasagricolas\.com\.br)?(/analises/boi-agrobrazil/\d+[^"]+)"', lista)[1]
-        time.sleep(2)
-        agrobrazil(d, baixa(link), link)
-    tenta("Agrobrazil, escala", agro)
-    for cat in ("nelore_macho_0_12", "nelore_macho_13_24", "nelore_macho_25_36",
-                "nelore_femea_0_12", "nelore_femea_13_24", "nelore_femea_25_36"):
-        tenta("IFAG, " + cat, lambda cat=cat: ifag(d, cat, baixa(DADO + cat + "/go")))
     tenta("MilhoSoja, milheto", lambda: milheto(d, baixa(MILHETO)))
     tenta("Conab, insumos", lambda: conab_insumos(d, baixa(CONAB + "PrecosInsumosMensalMunicipio.txt", "cp1252")))
     tenta("Conab, caroço de algodão", lambda: conab_caroco(d, baixa(CONAB + "PrecosSemanalRegiaoImediata.txt", "cp1252")))
