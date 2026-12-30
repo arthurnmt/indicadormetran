@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Indicador Metran</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Painel particular de mercado da pecuária em Goiás.">
+<meta name="theme-color" content="#5f1f14">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main id="porta">
+  <form class="brinco grande" id="entrada" autocomplete="off">
+    <i class="furo" aria-hidden="true"></i>
+    <h1>Indicador Metran</h1>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required>
+    <label class="lembra"><input type="checkbox" id="lembra" checked> Manter aberto neste aparelho</label>
+    <button>Abrir</button>
+    <p id="aviso" role="status"></p>
+  </form>
+</main>
+
+<div id="painel" hidden>
+  <header class="terra">
+    <div class="largura">
+      <div class="barra">
+        <strong class="marca">Indicador Metran</strong>
+        <div class="escolha" role="group" aria-label="Região das médias">
+          <button data-reg="go" aria-pressed="true">Goiás</button><button data-reg="sul" aria-pressed="false">Sul de Goiás</button>
+        </div>
+        <button class="sair" id="sair">Fechar</button>
+      </div>
+      <div class="frente">
+        <section class="brinco" aria-labelledby="t-boi">
+          <i class="furo" aria-hidden="true"></i>
+          <h1 id="t-boi">Boi gordo</h1>
+          <p class="gigante" id="boi-valor"></p>
+          <p class="unid">R$ por arroba</p>
+          <p id="boi-nota"></p>
+        </section>
+        <dl class="lista-boi" id="lista-boi"></dl>
+      </div>
+      <figure class="regua" id="regua" aria-label="Preço do boi gordo por cidade"></figure>
+    </div>
+  </header>
+  <nav aria-label="Seções"><div class="largura">
+    <a href="#futuro">Futuro</a><a href="#reposicao">Reposição</a><a href="#racao">Ração</a><a href="#adubo">Adubo</a><a href="#cidades">Cidades</a><a href="#historico">Histórico</a><a href="#fontes">Fontes</a>
+  </div></nav>
+  <div class="largura corpo">
+    <section id="futuro"><h2>Boi no mercado futuro</h2><p class="sub" id="futuro-sub"></p><div id="curva" class="grafico"></div><div class="rola"><table id="t-futuro"></table></div></section>
+    <section id="reposicao"><h2>Reposição Nelore em Goiás</h2><p class="sub" id="repo-sub"></p><div class="duas" id="repo"></div></section>
+    <section id="racao"><h2>Insumos da ração</h2><p class="sub">A barra mostra o preço por tonelada, na mesma escala para todos.</p><div id="t-racao" class="insumos"></div></section>
+    <section id="adubo"><h2>Adubo</h2><p class="sub">Preço pago pelo produtor, no levantamento mensal da Conab.</p><div id="t-adubo" class="insumos"></div></section>
+    <section id="cidades"><h2>Preço por cidade</h2>
+      <div class="escolha clara" role="group" aria-label="Produto"><button data-prod="boi" aria-pressed="true">Boi</button><button data-prod="milho" aria-pressed="false">Milho</button><button data-prod="sorgo" aria-pressed="false">Sorgo</button></div>
+      <p class="sub" id="cid-sub"></p><ol id="l-cidades" class="cidades"></ol></section>
+    <section id="historico"><h2>Histórico</h2><label for="serie">Indicador</label> <select id="serie"></select><div id="g-hist" class="grafico"></div></section>
+    <section id="fontes"><h2>Fontes</h2><p class="sub" id="fontes-sub"></p><ul id="l-fontes" class="fontes"></ul></section>
+  </div>
+</div>
+<dialog id="caixa"><form method="dialog"><h3 id="cx-titulo"></h3><p>Digite o preço que o seu fornecedor passou. Ele fica salvo só neste aparelho.</p>
+<label for="cx-valor">Preço, R$ por tonelada</label><input id="cx-valor" inputmode="decimal">
+<div><button value="salva">Salvar preço</button><button value="tira" id="cx-tira">Voltar à referência</button><button value="nada">Cancelar</button></div></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>
