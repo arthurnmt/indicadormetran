@@ -113,7 +113,7 @@ def scot_futuro(d, html):
            for l in t if l and re.match(r"^[A-Z][a-z]{2}/\d{2}$", l[0])]
     if not out:
         raise ValueError("futuro sem vencimentos")
-    d["futuro"] = dict(ref=ref, dia=datas[-1] if datas else None, contratos=out)
+    d["futuro"] = dict(ref=ref, de=datas[0] if len(datas) > 1 else None, dia=datas[-1] if datas else None, contratos=out)
 
 
 def scot_graos(d, html):

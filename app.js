@@ -107,6 +107,9 @@ function telas() {
   telaBoi(); telaRepo(); telaRacao(); telaAdubo();
   const h = new Date(D.gerado); $('#hora').textContent = 'Atualizado\n' + h.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 }
+// alta ou queda do futuro em reais e em porcentagem
+const variou = c => { const s = seta(Math.round((c.ajuste - c.ant) * 100) / 100); if (s) s.append(` (${n2(Math.abs(c.ajuste / c.ant - 1) * 100)}%)`); return s; };
+const diaB3 = t => { const [d, m] = (t || '').split('/'), k = MES.indexOf((m || '').toLowerCase()); return k < 0 ? '' : `${d.padStart(2, '0')}/${String(k + 1).padStart(2, '0')}`; };
 function telaBoi() {
   const f = mesmas('boi'), b = media('boi'), s = D.scot_boi, g = D.agrobrazil, r = reg === 'sul' ? 'sul' : 'go';
   $('#preco-boi').textContent = b ? n2(b.v) : 'sem dado';
@@ -120,8 +123,9 @@ function telaBoi() {
   l.forEach(o => { if (o.serie) o.dif = dif(o.serie); });
   $('#mais-boi').replaceChildren(...l.map(cartao));
   const u = D.futuro; $('#futuro').hidden = !u; if (!u) return;
+  $('#nota-futuro').textContent = 'Bolsa, preço de São Paulo' + (u.dia ? `, fechamento de ${diaB3(u.dia)}. Alta ou queda desde ${u.de ? diaB3(u.de) : 'o fechamento anterior'}` : '') + '.';
   $('#meses').replaceChildren(...u.contratos.map(c => { const [m, a] = c.venc.split('/'), k = MES.indexOf(m.toLowerCase());
-    return el('li', {}, el('span', { class: 'mes' }, (MESES[k] || m) + (k === 0 ? ' 20' + a : '')), el('span', { class: 'num' }, el('span', { class: 'valor' }, ...grana(c.ajuste, 'R$/@')), seta(Math.round((c.ajuste - c.ant) * 100) / 100) || '')); }));
+    return el('li', {}, el('span', { class: 'mes' }, (MESES[k] || m) + (k === 0 ? ' 20' + a : '')), el('span', { class: 'num' }, el('span', { class: 'valor' }, ...grana(c.ajuste, 'R$/@')), variou(c) || '')); }));
 }
 function telaRepo() {
   const r = D.reposicao, alvo = $('#lista-repo'); if (!r) return alvo.replaceChildren(el('p', { class: 'vazio' }, 'Sem preço no momento.'));
