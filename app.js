@@ -55,6 +55,24 @@ async function carrega(priv) {
 
 /* ---------- leitura dos valores ---------- */
 const praca = (k, x = D) => { const p = x.pracas?.[k]; if (!p) return null; const sul = reg === 'sul' && p.sul != null; return { v: sul ? p.sul : p.media, n: sul ? p.n_sul : p.n, sul, ref: p.ref, min: p.min, max: p.max }; };
+// média entre fontes: cada fonte pesa igual e só entra se for de até 16 dias antes da mais nova
+function media(k, x = D) {
+  const junta1 = sul => {
+    const l = [], poe = (nome, v, ref, n, link) => { if (v != null && ref) l.push({ nome, v, ref, n, link }); }, p = x.pracas?.[k], c = x.conab_semana?.[k];
+    if (p) poe('Cotação do Dia', sul ? p.sul : p.media, p.ref, sul ? p.n_sul : p.n);
+    if (c) poe('Conab', sul ? c.sul : c.media, c.ref, sul ? c.n_sul : c.n);
+    if (k === 'boi') { if (x.scot_boi) poe('Scot', x.scot_boi.vista[sul ? 'sul' : 'go'], x.scot_boi.ref, 1); if (!sul && x.pecuaria) poe('Pecuária.com.br', x.pecuaria.valor, x.pecuaria.ref, 1); if (!sul && x.agrobrazil?.preco) poe('Agrobrazil', x.agrobrazil.preco, x.agrobrazil.ref, 1); }
+    if (k === 'milho' && !sul && x.milho_scot) poe('Scot, Rio Verde', x.milho_scot.rio_verde, x.milho_scot.ref, 1);
+    return l;
+  };
+  let sul = reg === 'sul', l = junta1(sul); if (sul && !l.length) { sul = false; l = junta1(false); } if (!l.length) return null;
+  const ref = l.map(f => f.ref).sort().at(-1); l = l.filter(f => (new Date(ref) - new Date(f.ref)) / 864e5 <= 16);
+  return { v: Math.round(l.reduce((s, f) => s + f.v, 0) / l.length * 100) / 100, ref, sul, fontes: l };
+}
+// na comparação entre dias só valem dias com as mesmas fontes, para a troca de fonte não parecer alta ou queda
+const mesmas = k => { const h = media(k)?.fontes.map(f => f.nome).join(); return x => { const m = media(k, x); return m && m.fontes.map(f => f.nome).join() === h ? m : null; }; };
+const rotulo = m => m.fontes.length > 1 ? `Média de ${m.fontes.length} fontes` : null;
+const deFontes = m => m.fontes.map(f => [`${f.nome}${f.n > 1 ? `, ${f.n} praças` : ''}, ${curto(f.ref)}`, `R$ ${n2(f.v)}`]);
 const meu = k => { try { return JSON.parse(guarda.le('meu-' + k)); } catch { return null; } };
 const anterior = f => { const a = f(D); for (let i = SERIE.length - 2; i >= 0; i--) { const j = junta(SERIE.slice(0, i + 1)); const b = f(j); if (b && a && b.ref < a.ref) return b; } return null; };
 
@@ -86,10 +104,11 @@ function telas() {
   const h = new Date(D.gerado); $('#hora').textContent = 'Atualizado\n' + h.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 }
 function telaBoi() {
-  const f = x => praca('boi', x), b = praca('boi'), s = D.scot_boi, c = D.boi_china, g = D.agrobrazil, r = reg === 'sul' ? 'sul' : 'go';
+  const f = mesmas('boi'), b = media('boi'), s = D.scot_boi, c = D.boi_china, g = D.agrobrazil, r = reg === 'sul' ? 'sul' : 'go';
   $('#preco-boi').textContent = b ? n2(b.v) : 'sem dado';
   $('#mud-boi').replaceChildren(...[seta(dif(f))].filter(Boolean));
-  $('#cidades').hidden = !b;
+  $('#cidades').hidden = !D.pracas?.boi;
+  const vf = $('#fontes-boi'); vf.hidden = !b; if (b) { vf.textContent = rotulo(b) || b.fontes[0].nome; vf.onclick = () => folha({ nome: 'Boi gordo', v: b.v, un: 'R$ por arroba', ref: b.ref, linhas: [['Onde', onde(b)], ...deFontes(b)], serie: f }); }
   const l = [];
   if (s) l.push({ nome: 'Pago à vista', v: s.vista[r], un: 'R$/@', ref: s.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', serie: x => x.scot_boi && { v: x.scot_boi.vista[r], ref: x.scot_boi.ref } }, { nome: 'Pago em 30 dias', v: s.prazo[r], un: 'R$/@', ref: s.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', serie: x => x.scot_boi && { v: x.scot_boi.prazo[r], ref: x.scot_boi.ref } });
   if (c) l.push({ nome: 'Boi China', v: c.valor, un: 'R$/@', sub: 'Pago em 30 dias', ref: c.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', serie: x => x.boi_china && { v: x.boi_china.valor, ref: x.boi_china.ref } });
@@ -110,7 +129,7 @@ function telaRepo() {
     return b; }));
 }
 function telaRacao() {
-  const o = [], cid = (k, nome, un, sl) => { const p = praca(k); if (!p) return; const f = x => praca(k, x); o.push({ nome, fora: reg === 'sul' && !p.sul ? 'Média de Goiás' : null, v: p.v, un, ref: p.ref, linhas: [['Onde', onde(p)], ...deCid(p), un === 'saca' ? ['Por tonelada', `R$ ${f0.format(p.v / .06)}`] : null], fonte: 'Cotação do Dia', link: `${CD}${sl}/goias/`, dif: dif(f), serie: f }); };
+  const o = [], cid = (k, nome, un, sl) => { const p = media(k); if (!p) return; const f = mesmas(k), c = praca(k); o.push({ nome, fora: reg === 'sul' && !p.sul ? 'Média de Goiás' : null, v: p.v, un, sub: rotulo(p), ref: p.ref, linhas: [['Onde', onde(p)], ...(p.fontes.length > 1 ? deFontes(p) : c ? deCid(c) : []), un === 'saca' ? ['Por tonelada', `R$ ${f0.format(p.v / .06)}`] : null], fonte: p.fontes.length > 1 ? null : p.fontes[0].nome, link: p.fontes.length > 1 ? null : `${CD}${sl}/goias/`, dif: dif(f), serie: f }); };
   cid('milho', 'Milho', 'saca', 'milho');
   const m = D.milho_scot; if (m) for (const [n, k] of [['Milho Rio Verde', 'rio_verde'], ['Milho Lucas do Rio Verde', 'lucas']]) { const f = x => x.milho_scot && { v: x.milho_scot[k], ref: x.milho_scot.ref }; o.push({ nome: n, v: m[k], un: 'saca', ref: m.ref, linhas: [['Por tonelada', `R$ ${f0.format(m[k] / .06)}`]], fonte: 'Scot Consultoria', link: SC + 'graos/', dif: dif(f), serie: f }); }
   cid('sorgo', 'Sorgo', 'saca', 'sorgo');
@@ -140,7 +159,7 @@ const F_ = $('#folha');
 function folha(o) {
   const c = $('#dentro'), ls = [...(o.linhas || []), ['Data', dia(o.ref)]].filter(x => x && x[1]);
   const fonte = el('div', {}, el('dt', {}, 'Fonte'), el('dd', {}, o.link ? el('a', { href: o.link, target: '_blank', rel: 'noopener' }, o.fonte) : o.fonte));
-  c.replaceChildren(el('h2', {}, o.nome), el('p', { class: 'grande' }, o.texto || n2(o.v)), el('p', { class: 'un' }, o.unidade || (o.un === 'saca' ? 'R$ por saca de 60 kg' : o.un === 'tonelada' ? 'R$ por tonelada' : o.un)), el('dl', {}, ...ls.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b))), fonte));
+  c.replaceChildren(el('h2', {}, o.nome), el('p', { class: 'grande' }, o.texto || n2(o.v)), el('p', { class: 'un' }, o.unidade || (o.un === 'saca' ? 'R$ por saca de 60 kg' : o.un === 'tonelada' ? 'R$ por tonelada' : o.un)), el('dl', {}, ...ls.map(([a, b]) => el('div', {}, el('dt', {}, a), el('dd', {}, b))), o.fonte ? fonte : ''));
   if (o.serie) { const g = grafico(o.serie); if (g) c.append(g); }
   if (o.edita) {
     const i = el('input', { id: 'novo', inputmode: 'decimal', placeholder: 'Ex.: 1.200' }), s = el('button', { type: 'submit', class: 'cheio' }, 'Salvar meu preço'), f = el('form', {}, el('label', { for: 'novo' }, 'Quanto você paga por tonelada?'), i, s);
@@ -164,7 +183,7 @@ function folhaCidades() {
   b.oninput = pinta; pinta(); c.replaceChildren(el('h2', {}, 'Boi por cidade'), b, l, el('p', { class: 'un' }, `R$ por arroba, ${dia(p.ref)}`)); F_.showModal(); F_.scrollTop = 0;
 }
 function folhaFontes() {
-  const l = [['Scot Consultoria', SC + 'boi-gordo/', 'Boi, reposição, meses à frente e milho'], ['Cotação do Dia', CD + 'boi-gordo/goias/', 'Preços por cidade'], ['Agrobrazil', D.agrobrazil?.link || 'https://www.noticiasagricolas.com.br/analises/boi-agrobrazil/', 'Escala de abate, atualizada à mão'], ['IFAG', 'https://dadoagro.com.br/cotacoes/nelore_macho_13_24/go', 'Nelore por idade, atualizado à mão'], ['Conab', CB, 'Ureia pecuária, caroço e conferência do adubo'], ['MilhoSoja', 'https://www.milhosoja.com.br/', 'Milheto'], ...(MAN.adubo ? [[MAN.adubo.fonte, MAN.adubo.link, 'Adubo, atualizado à mão']] : [])];
+  const l = [['Scot Consultoria', SC + 'boi-gordo/', 'Boi, reposição, meses à frente e milho'], ['Cotação do Dia', CD + 'boi-gordo/goias/', 'Preços por cidade'], ['Agrobrazil', D.agrobrazil?.link || 'https://www.noticiasagricolas.com.br/analises/boi-agrobrazil/', 'Escala de abate, atualizada à mão'], ['IFAG', 'https://dadoagro.com.br/cotacoes/nelore_macho_13_24/go', 'Nelore por idade, atualizado à mão'], ['Conab', CB, 'Boi, milho, sorgo, caroço e ureia pecuária'], ['Pecuária.com.br', 'https://www.pecuaria.com.br/cotacoes.php', 'Boi'], ['MilhoSoja', 'https://www.milhosoja.com.br/', 'Milheto'], ...(MAN.adubo ? [[MAN.adubo.fonte, MAN.adubo.link, 'Adubo, atualizado à mão']] : [])];
   const fl = D.falhas || [];
   $('#dentro').replaceChildren(el('h2', {}, 'De onde vêm os preços'), el('ul', { class: 'fon' }, ...l.map(([n, u, q]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener' }, n), el('span', {}, q)))), ...(fl.length ? [el('p', { class: 'un' }, `Não responderam agora: ${fl.join('; ')}. Vale o último preço lido.`)] : [])); F_.showModal(); F_.scrollTop = 0;
 }

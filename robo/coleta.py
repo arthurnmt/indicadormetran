@@ -236,6 +236,39 @@ def conab_caroco(d, txt):
     d["caroco"] = dict(valor=round(mean(v), 2), n=len(v), min=min(v), max=max(v), ref=max(x[0] for x in rec.values()), locais=sorted(rec))
 
 
+# Preço recebido pelo produtor em cada região de Goiás, última semana de cada uma (até 21 dias).
+def conab_semana(d, txt):
+    sul = re.compile(r"Piracanjuba|Itumbiara|Morrinhos|Caldas Novas|Goiatuba")
+    lim, out = (AGORA.date() - dt.timedelta(days=21)).isoformat(), {}
+    for ch, prod, kg, lo, hi in (("boi", "BOI", 15, 150, 900), ("milho", "MILHO", 60, 15, 250), ("sorgo", "SORGO GRANIFERO", 60, 10, 250)):
+        ult = {}
+        for r in conab_linhas(txt):
+            if r["uf"] == "GO" and r["produto"] == prod and "RECEBIDO" in r["nivel_comercializacao"]:
+                f = "-".join(reversed(r["data_inicial_final_semana"][-10:].split("-")))
+                k = r["nom_regiao_imediata"]
+                un = r["unidade_medida"].replace(" ", "").lower()
+                v = float((r["vlr_unidade_medida"] if un == f"{kg}kg" else r["vlr_produto_kg"]).replace(",", ".")) * (1 if un == f"{kg}kg" else kg)
+                if f >= lim and (k not in ult or f > ult[k][0]):
+                    ult[k] = (f, faixa(v, lo, hi, ch))
+        if ult:
+            s = [v for k, (_, v) in ult.items() if sul.search(k)]
+            out[ch] = dict(ref=max(f for f, _ in ult.values()), media=round(mean(v for _, v in ult.values()), 2), n=len(ult),
+                           sul=round(mean(s), 2) if s else None, n_sul=len(s), locais=sorted(ult))
+    if not out:
+        raise ValueError("conab sem semana recente")
+    d["conab_semana"] = out
+
+
+def pecuaria(d, html):
+    for t in tabelas(html):
+        cab = next((l for l in t if "GO" in l), None)
+        if cab:
+            l = next(x for x in t if x and re.match(r"\d\d/\d\d/\d{4}", x[0]))
+            d["pecuaria"] = dict(ref=data(l[0][:10]), valor=faixa(num(l[cab.index("GO")]), 150, 900, "boi"))
+            return
+    raise ValueError("sem coluna GO")
+
+
 # ---------- cifra ----------
 def cifra(obj, destino):
     pub = serialization.load_pem_public_key(open(f"{RAIZ}/robo/publica.pem", "rb").read())
@@ -276,7 +309,14 @@ def main():
 
     tenta("MilhoSoja, milheto", lambda: milheto(d, baixa(MILHETO)))
     tenta("Conab, insumos", lambda: conab_insumos(d, baixa(CONAB + "PrecosInsumosMensalMunicipio.txt", "cp1252")))
-    tenta("Conab, caroço de algodão", lambda: conab_caroco(d, baixa(CONAB + "PrecosSemanalRegiaoImediata.txt", "cp1252")))
+    semanal = {}
+    def regioes():
+        if "t" not in semanal:
+            semanal["t"] = baixa(CONAB + "PrecosSemanalRegiaoImediata.txt", "cp1252")
+        return semanal["t"]
+    tenta("Conab, caroço de algodão", lambda: conab_caroco(d, regioes()))
+    tenta("Conab, boi, milho e sorgo", lambda: conab_semana(d, regioes()))
+    tenta("Pecuária.com.br, boi", lambda: pecuaria(d, baixa("https://www.pecuaria.com.br/cotacoes.php")))
     d["falhas"] = falhas
     if len(d) <= 2:
         sys.exit("nenhuma fonte foi lida; nada gravado")

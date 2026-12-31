@@ -37,7 +37,8 @@ nav a[aria-current]{color:var(--couro);font-weight:700;border-color:var(--sela)}
 .preco{font-weight:700;font-size:clamp(64px,20.5vw,104px);line-height:1.05;letter-spacing:-.045em;white-space:nowrap}
 .preco small{font-size:.36em;font-weight:600;letter-spacing:0;margin-right:8px}
 .arroba{font-size:20px;font-weight:600}.couro .mud{color:#fff}
-#cidades{display:block;width:100%;min-height:56px;border:0;border-radius:6px;background:var(--papel);color:var(--couro);font-weight:700;font-size:19px;margin-top:18px}
+.quais{border:0;background:none;padding:0;min-height:44px;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:4px;justify-self:start}
+#cidades{display:block;width:100%;min-height:56px;border:0;border-radius:6px;background:var(--papel);color:var(--couro);font-weight:700;font-size:19px;margin-top:8px}
 .troca{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:2px solid #fff;border-radius:6px;overflow:hidden}
 .troca button{border:0;background:none;min-height:48px;padding:0 14px;font-weight:700;color:#fff;white-space:nowrap}
 .troca button[aria-pressed=true]{background:#fff;color:var(--couro)}
@@ -82,8 +83,8 @@ dt{color:var(--cinza)}dd{font-weight:700;text-align:right}dd a,.fon a{color:var(
  nav a{grid-auto-flow:column;align-items:center;justify-content:center;gap:12px;font-size:19px;padding:14px;margin:0;border-top:0;border-bottom:4px solid transparent}
  #telas{padding:24px 0 48px}
  .couro{margin:0;border-radius:8px;padding:28px 32px;display:grid;grid-template-columns:1fr 280px;column-gap:32px}
- .couro h1,.couro .preco,.couro .arroba{grid-column:1}.couro h1{grid-row:1;margin:0}.couro .preco{grid-row:2}.couro .arroba{grid-row:3}
- .couro .troca{grid-column:2;grid-row:1;align-self:start}.couro #cidades{grid-column:2;grid-row:3;margin:0}
+ .couro h1,.couro .preco,.couro .arroba,.quais{grid-column:1}.couro h1{grid-row:1;margin:0}.couro .preco{grid-row:2}.couro .arroba{grid-row:3}.quais{grid-row:4}
+ .couro .troca{grid-column:2;grid-row:1;align-self:start}.couro #cidades{grid-column:2;grid-row:4;margin:0}
  .couro h1{font-size:34px;align-self:center}
  .cab{grid-template-columns:1fr 320px;align-items:center;padding-top:4px}
  dialog{margin:auto;border-radius:10px}
