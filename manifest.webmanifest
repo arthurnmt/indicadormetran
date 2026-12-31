@@ -1,1 +1,27 @@
-{"name":"Indicador Metran","short_name":"Metran","start_url":"./","scope":"./","display":"standalone","background_color":"#3a2316","theme_color":"#3a2316","icons":[{"src":"icone.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+ "name": "Indicador Metran",
+ "short_name": "Metran",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#3a2316",
+ "theme_color": "#3a2316",
+ "icons": [
+  {
+   "src": "fontes/icone-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "fontes/icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icone.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}

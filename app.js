@@ -77,9 +77,9 @@ const meu = k => { try { return JSON.parse(guarda.le('meu-' + k)); } catch { ret
 const anterior = f => { const a = f(D); for (let i = SERIE.length - 2; i >= 0; i--) { const j = junta(SERIE.slice(0, i + 1)); const b = f(j); if (b && a && b.ref < a.ref) return b; } return null; };
 
 /* ---------- desenhos ---------- */
-const boi = `<path fill="currentColor" d="M14 34c1-7 5-11 13-11l22-1c4-6 9-9 14-7 3 1 4 4 7 6l9 3c5 2 8 5 11 8l5 4c2 2 1 5-2 5l-8 0c-3 0-5-1-7-2-1 5-4 9-8 11l-2 5 0 15h-6l-1-13-3-3-20 0-4 4-1 12h-6l0-13c-3-3-6-7-7-12-1 6-1 11-3 16-1 2-3 2-3 0 2-9 0-19 0-27z"/><path d="M75 22c0-4 1-6 3-8" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+const boi = `<path fill="currentColor" d="M50 27.6C54.5 25.2 60 24.6 65.5 26.6C80 27.6 91 18.5 92.6 2.5C101 20 93.5 38.6 71.5 40C77 40.6 84.5 42.4 90 47.2C85 52.6 75 53.4 67.2 49.4C67 57.5 63.6 64.5 61.8 71.5C65.4 74.4 65 80.4 60.4 82.2C58 86.4 54 87.4 50 87.4C46 87.4 42 86.4 39.6 82.2C35 80.4 34.6 74.4 38.2 71.5C36.4 64.5 33 57.5 32.8 49.4C25 53.4 15 52.6 10 47.2C15.5 42.4 23 40.6 28.5 40C6.5 38.6 -1 20 7.4 2.5C9 18.5 20 27.6 34.5 26.6C40 24.6 45.5 25.2 50 27.6Z"/>`;
 const desenho = (html, vb = '0 0 48 48') => { const s = sv('svg', { viewBox: vb, 'aria-hidden': 'true' }); s.innerHTML = html; return s; };
-const BOI = '4 8 98 66';
+const BOI = '3 0 94 90';
 
 /* ---------- telas ---------- */
 const cartao = o => {
