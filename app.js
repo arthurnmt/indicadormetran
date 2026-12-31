@@ -60,7 +60,7 @@ function media(k, x = D) {
   const junta1 = sul => {
     const l = [], poe = (nome, v, ref, n, link) => { if (v != null && ref) l.push({ nome, v, ref, n, link }); }, p = x.pracas?.[k], c = x.conab_semana?.[k];
     if (p) poe('Cotação do Dia', sul ? p.sul : p.media, p.ref, sul ? p.n_sul : p.n);
-    if (c) poe('Conab', sul ? c.sul : c.media, c.ref, sul ? c.n_sul : c.n);
+    if (c) poe('Conab', sul ? c.sul : c.media, sul ? c.ref_sul || c.ref : c.ref, sul ? c.n_sul : c.n);
     if (k === 'boi') { if (x.scot_boi) poe('Scot', x.scot_boi.vista[sul ? 'sul' : 'go'], x.scot_boi.ref, 1); if (!sul && x.pecuaria) poe('Pecuária.com.br', x.pecuaria.valor, x.pecuaria.ref, 1); if (!sul && x.agrobrazil?.preco) poe('Agrobrazil', x.agrobrazil.preco, x.agrobrazil.ref, 1); }
     if (k === 'milho' && !sul && x.milho_scot) poe('Scot, Rio Verde', x.milho_scot.rio_verde, x.milho_scot.ref, 1);
     return l;
@@ -72,7 +72,7 @@ function media(k, x = D) {
 // na comparação entre dias só valem dias com as mesmas fontes, para a troca de fonte não parecer alta ou queda
 const mesmas = k => { const h = media(k)?.fontes.map(f => f.nome).join(); return x => { const m = media(k, x); return m && m.fontes.map(f => f.nome).join() === h ? m : null; }; };
 const rotulo = m => m.fontes.length > 1 ? `Média de ${m.fontes.length} fontes` : null;
-const deFontes = m => m.fontes.map(f => [`${f.nome}${f.n > 1 ? `, ${f.n} praças` : ''}, ${curto(f.ref)}`, `R$ ${n2(f.v)}`]);
+const deFontes = m => m.fontes.map(f => [`${f.nome}${f.n > 1 ? `, ${f.n} praças` : ''}, ${curto(f.ref)}`, `R$\u00a0${n2(f.v)}`]);
 const meu = k => { try { return JSON.parse(guarda.le('meu-' + k)); } catch { return null; } };
 const anterior = f => { const a = f(D); for (let i = SERIE.length - 2; i >= 0; i--) { const j = junta(SERIE.slice(0, i + 1)); const b = f(j); if (b && a && b.ref < a.ref) return b; } return null; };
 

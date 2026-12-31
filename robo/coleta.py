@@ -251,9 +251,11 @@ def conab_semana(d, txt):
                 if f >= lim and (k not in ult or f > ult[k][0]):
                     ult[k] = (f, faixa(v, lo, hi, ch))
         if ult:
-            s = [v for k, (_, v) in ult.items() if sul.search(k)]
+            su = [x for k, x in ult.items() if sul.search(k)]
+            s = [v for _, v in su]
             out[ch] = dict(ref=max(f for f, _ in ult.values()), media=round(mean(v for _, v in ult.values()), 2), n=len(ult),
-                           sul=round(mean(s), 2) if s else None, n_sul=len(s), locais=sorted(ult))
+                           sul=round(mean(s), 2) if s else None, n_sul=len(s),
+                           ref_sul=max(f for f, _ in su) if su else None, locais=sorted(ult))
     if not out:
         raise ValueError("conab sem semana recente")
     d["conab_semana"] = out
