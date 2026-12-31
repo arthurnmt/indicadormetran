@@ -117,14 +117,22 @@ function telaRacao() {
   const h = D.milheto; if (h) { const f = x => x.milheto && { v: x.milheto.valor, ref: x.milheto.ref }; o.push({ nome: 'Milheto', fora: reg === 'sul' ? 'Média de Goiás' : null, v: h.valor, un: 'saca', ref: h.ref, linhas: [['Onde', 'Goiás'], ['Por tonelada', `R$ ${f0.format(h.valor / .06)}`]], fonte: 'MilhoSoja', link: 'https://www.milhosoja.com.br/goias/preco-do-milheto-goias-go-cotacao-do-dia/', dif: dif(f), serie: f }); }
   cid('farelo', 'Farelo de soja', 'tonelada', 'farelo-de-soja');
   const c = D.caroco; if (c) o.push({ nome: 'Caroço de algodão', v: c.valor, un: 'tonelada', ref: c.ref, linhas: [['Onde', c.locais.join(' e ')], ['Menor e maior', `${n2(c.min)} e ${n2(c.max)}`]], fonte: 'Conab', link: CB });
-  const p = D.conab?.ureia_pecuaria; if (p) o.push({ nome: 'Ureia pecuária', v: p.valor, un: 'tonelada', ref: p.ref, linhas: [['Onde', p.locais.join(', ')]], fonte: 'Conab', link: CB });
+  const p = D.conab?.ureia_pecuaria, w = meu('upec'); if (p || w) o.push({ chave: 'upec', nome: 'Ureia pecuária', v: w ? w.v : p.valor, un: 'tonelada', ref: w ? w.ref : p.ref, fora: w ? 'Meu preço' : velho(p.ref) ? 'Preço antigo, de ' + curto(p.ref) : null, linhas: [['Onde', w ? 'Seu fornecedor' : p.locais.join(', ')]], fonte: w ? 'Você' : 'Conab', link: w ? null : CB, edita: 1 });
   for (const [k, i] of Object.entries(MAN.itens)) { const u = meu(k); o.push({ chave: k, nome: i.nome, v: u ? u.v : i.valor, un: 'tonelada', ref: u ? u.ref : i.ref, fora: u ? 'Meu preço' : i.local.replace('média nacional', 'Média do Brasil'), linhas: [['Onde', u ? 'Seu fornecedor' : i.local]], fonte: u ? 'Você' : i.fonte, link: u ? null : i.link, edita: 1 }); }
   const g = o.filter(x => x.un === 'saca'), t = o.filter(x => x.un !== 'saca');
   $('#lista-graos').replaceChildren(...g.map(cartao)); $('#lista-racao').replaceChildren(...t.map(cartao));
 }
 function telaAdubo() {
-  const c = D.conab || {}, o = [['Ureia', c.ureia], ['MAP', c.map], ['Super simples', c.ssp]].filter(x => x[1]).map(([nome, p]) => ({ nome, v: p.valor, un: 'tonelada', ref: p.ref, fora: p.goias ? null : 'Vizinhos de Goiás', linhas: [['Onde', p.locais.join(', ')], p.n_regiao > 1 && p.goias ? ['Média com vizinhos', `R$ ${n2(p.regiao)}`] : null], fonte: 'Conab', link: CB }));
-  $('#lista-adubo').replaceChildren(...(o.length ? o.map(cartao) : [el('p', { class: 'vazio' }, 'Sem preço no momento.')])); $('#mes-adubo').textContent = o.length ? 'Preços de ' + dia(o.map(x => x.ref).sort().at(-1)) : '';
+  const c = D.conab || {}, m = MAN.adubo, o = [];
+  for (const [k, nome] of [['ureia', 'Ureia'], ['map', 'MAP'], ['ssp', 'Super simples']]) {
+    const p = c[k], u = meu(k), con = p ? [`Conab, ${p.locais.length > 1 ? p.locais.length + ' cidades' : p.locais[0]}, ${curto(p.ref)}`, `R$ ${n2(p.valor)}`] : null;
+    // vale a amostra grande de notas fiscais; a Conab só assume se for mais nova e tiver 3 cidades ou mais
+    const usaConab = p && (!m?.[k] || (p.ref > m.ref && p.n >= 3)), aeg = m?.[k] ? [`Brasil, ${curto(m.ref)}`, `R$ ${n2(m[k])}`] : null;
+    if (u) o.push({ chave: k, nome, v: u.v, un: 'tonelada', ref: u.ref, fora: 'Meu preço', linhas: [['Onde', 'Seu fornecedor'], aeg, con], fonte: 'Você', edita: 1 });
+    else if (usaConab) o.push({ chave: k, nome, v: p.valor, un: 'tonelada', ref: p.ref, fora: (p.goias ? 'Goiás, ' : 'Vizinhos de Goiás, ') + curto(p.ref), linhas: [['Onde', p.locais.join(', ')]], fonte: 'Conab', link: CB, edita: 1 });
+    else if (m?.[k]) o.push({ chave: k, nome, v: m[k], un: 'tonelada', ref: m.ref, fora: 'Brasil, ' + curto(m.ref), linhas: [['Onde', 'Brasil'], ['Amostra', `Notas fiscais de ${f0.format(m.n)} fazendas`], con], fonte: m.fonte, link: m.link, edita: 1 });
+  }
+  $('#lista-adubo').replaceChildren(...(o.length ? o.map(cartao) : [el('p', { class: 'vazio' }, 'Sem preço no momento.')]));
 }
 
 /* ---------- detalhe ---------- */
@@ -136,8 +144,8 @@ function folha(o) {
   if (o.serie) { const g = grafico(o.serie); if (g) c.append(g); }
   if (o.edita) {
     const i = el('input', { id: 'novo', inputmode: 'decimal', placeholder: 'Ex.: 1.200' }), s = el('button', { type: 'submit', class: 'cheio' }, 'Salvar meu preço'), f = el('form', {}, el('label', { for: 'novo' }, 'Quanto você paga por tonelada?'), i, s);
-    f.onsubmit = e => { e.preventDefault(); const x = parseFloat(i.value.replace(/\./g, '').replace(',', '.')); if (!(x > 0)) return i.focus(); guarda.poe('meu-' + o.chave, JSON.stringify({ v: x, ref: new Date().toLocaleDateString('sv') })); F_.close(); telaRacao(); };
-    c.append(f); if (meu(o.chave)) { const t = el('button', { type: 'button', class: 'claro' }, 'Apagar meu preço'); t.onclick = () => { guarda.poe('meu-' + o.chave, null); F_.close(); telaRacao(); }; c.append(t); }
+    f.onsubmit = e => { e.preventDefault(); const x = parseFloat(i.value.replace(/\./g, '').replace(',', '.')); if (!(x > 0)) return i.focus(); guarda.poe('meu-' + o.chave, JSON.stringify({ v: x, ref: new Date().toLocaleDateString('sv') })); F_.close(); telas(); };
+    c.append(f); if (meu(o.chave)) { const t = el('button', { type: 'button', class: 'claro' }, 'Apagar meu preço'); t.onclick = () => { guarda.poe('meu-' + o.chave, null); F_.close(); telas(); }; c.append(t); }
   }
   F_.showModal(); F_.scrollTop = 0;
 }
@@ -156,7 +164,7 @@ function folhaCidades() {
   b.oninput = pinta; pinta(); c.replaceChildren(el('h2', {}, 'Boi por cidade'), b, l, el('p', { class: 'un' }, `R$ por arroba, ${dia(p.ref)}`)); F_.showModal(); F_.scrollTop = 0;
 }
 function folhaFontes() {
-  const l = [['Scot Consultoria', SC + 'boi-gordo/', 'Boi, reposição, meses à frente e milho'], ['Cotação do Dia', CD + 'boi-gordo/goias/', 'Preços por cidade'], ['Agrobrazil', D.agrobrazil?.link || 'https://www.noticiasagricolas.com.br/analises/boi-agrobrazil/', 'Escala de abate, atualizada à mão'], ['IFAG', 'https://dadoagro.com.br/cotacoes/nelore_macho_13_24/go', 'Nelore por idade, atualizado à mão'], ['Conab', CB, 'Adubo, ureia pecuária e caroço'], ['MilhoSoja', 'https://www.milhosoja.com.br/', 'Milheto']];
+  const l = [['Scot Consultoria', SC + 'boi-gordo/', 'Boi, reposição, meses à frente e milho'], ['Cotação do Dia', CD + 'boi-gordo/goias/', 'Preços por cidade'], ['Agrobrazil', D.agrobrazil?.link || 'https://www.noticiasagricolas.com.br/analises/boi-agrobrazil/', 'Escala de abate, atualizada à mão'], ['IFAG', 'https://dadoagro.com.br/cotacoes/nelore_macho_13_24/go', 'Nelore por idade, atualizado à mão'], ['Conab', CB, 'Ureia pecuária, caroço e conferência do adubo'], ['MilhoSoja', 'https://www.milhosoja.com.br/', 'Milheto'], ...(MAN.adubo ? [[MAN.adubo.fonte, MAN.adubo.link, 'Adubo, atualizado à mão']] : [])];
   const fl = D.falhas || [];
   $('#dentro').replaceChildren(el('h2', {}, 'De onde vêm os preços'), el('ul', { class: 'fon' }, ...l.map(([n, u, q]) => el('li', {}, el('a', { href: u, target: '_blank', rel: 'noopener' }, n), el('span', {}, q)))), ...(fl.length ? [el('p', { class: 'un' }, `Não responderam agora: ${fl.join('; ')}. Vale o último preço lido.`)] : [])); F_.showModal(); F_.scrollTop = 0;
 }
