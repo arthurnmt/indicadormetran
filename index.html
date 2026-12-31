@@ -6,11 +6,11 @@
 <title>Indicador Metran</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="description" content="Preços da pecuária em Goiás.">
-<meta name="theme-color" content="#0f6b38">
+<meta name="theme-color" content="#3a2316">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="estilo.css">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head>
 <body>
 <main id="porta">
@@ -25,7 +25,7 @@
 </main>
 
 <div id="painel" hidden>
-  <header><strong>Indicador Metran</strong><span id="hora"></span></header>
+  <header><svg class="gado" viewBox="4 8 98 66" aria-hidden="true"></svg><strong>Indicador Metran</strong><span id="hora"></span></header>
   <nav aria-label="Abas">
     <a href="#boi" data-aba="boi"><i data-ico="boi"></i>Boi</a>
     <a href="#reposicao" data-aba="reposicao"><i data-ico="repo"></i>Reposição</a>
@@ -34,35 +34,37 @@
   </nav>
   <main id="telas">
     <section class="tela" id="tela-boi">
-      <div class="pasto">
+      <div class="couro">
         <div class="troca" role="group" aria-label="Região"><button data-reg="go">Goiás</button><button data-reg="sul">Sul de Goiás</button></div>
         <h1>Boi gordo</h1>
         <p class="preco"><small>R$</small><span id="preco-boi"></span></p>
         <p class="arroba">por arroba <span id="mud-boi"></span></p>
-        <svg class="morro" viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true"><path fill="#5fae5b" d="M0 42C70 14 140 18 210 36s130 18 190-6v60H0z"/><path fill="#3d9148" d="M0 66c90-24 170-10 240 0s110 4 160-10v34H0z"/></svg>
-        <svg class="gado g1" viewBox="4 8 98 66" aria-hidden="true"></svg><svg class="gado g2" viewBox="4 8 98 66" aria-hidden="true"></svg>
+        <button id="cidades">Ver preço por cidade</button>
       </div>
-      <button class="cheio" id="cidades">Ver preço por cidade</button>
-      <div class="grade" id="mais-boi"></div>
-      <div class="bloco" id="futuro"><h2>Preço do boi nos próximos meses</h2><p class="nota">Bolsa, preço de São Paulo, R$ por arroba</p><ol id="meses"></ol></div>
+      <h2>Detalhes do boi</h2><p class="nota">R$ por arroba</p>
+      <div class="tabela" id="mais-boi"></div>
+      <div id="futuro"><h2>Preço nos próximos meses</h2><p class="nota">Bolsa, preço de São Paulo, R$ por arroba</p><ol class="tabela" id="meses"></ol></div>
     </section>
     <section class="tela" id="tela-reposicao" hidden>
-      <div class="cab"><h1>Reposição</h1><div class="troca verde" role="group" aria-label="Sexo"><button data-sexo="macho">Machos</button><button data-sexo="femea">Fêmeas</button></div></div>
+      <div class="cab"><h1>Reposição</h1><div class="troca clara" role="group" aria-label="Sexo"><button data-sexo="macho">Machos</button><button data-sexo="femea">Fêmeas</button></div></div>
       <p class="nota">Nelore em Goiás, R$ por cabeça</p>
-      <div class="grade duas" id="lista-repo"></div>
+      <div class="tabela" id="lista-repo"></div>
     </section>
     <section class="tela" id="tela-racao" hidden>
-      <div class="cab"><h1>Ração</h1><div class="troca verde" role="group" aria-label="Região"><button data-reg="go">Goiás</button><button data-reg="sul">Sul de Goiás</button></div></div>
-      <div class="grade" id="lista-racao"></div>
+      <div class="cab"><h1>Ração</h1><div class="troca clara" role="group" aria-label="Região"><button data-reg="go">Goiás</button><button data-reg="sul">Sul de Goiás</button></div></div>
+      <h2>Grãos</h2><p class="nota">R$ por saca de 60 kg</p>
+      <div class="tabela" id="lista-graos"></div>
+      <h2>Farelos e outros</h2><p class="nota">R$ por tonelada</p>
+      <div class="tabela" id="lista-racao"></div>
     </section>
     <section class="tela" id="tela-adubo" hidden>
-      <div class="cab"><h1>Adubo</h1></div><p class="nota" id="mes-adubo"></p>
-      <div class="grade" id="lista-adubo"></div>
+      <div class="cab"><h1>Adubo</h1></div><p class="nota">R$ por tonelada. <span id="mes-adubo"></span></p>
+      <div class="tabela" id="lista-adubo"></div>
     </section>
     <footer><button id="ver-fontes">De onde vêm os preços</button><button id="sair">Sair</button></footer>
   </main>
 </div>
 <dialog id="folha"><button id="fecha" aria-label="Fechar">×</button><div id="dentro"></div></dialog>
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
