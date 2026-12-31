@@ -104,15 +104,14 @@ function telas() {
   const h = new Date(D.gerado); $('#hora').textContent = 'Atualizado\n' + h.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
 }
 function telaBoi() {
-  const f = mesmas('boi'), b = media('boi'), s = D.scot_boi, c = D.boi_china, g = D.agrobrazil, r = reg === 'sul' ? 'sul' : 'go';
+  const f = mesmas('boi'), b = media('boi'), s = D.scot_boi, g = D.agrobrazil, r = reg === 'sul' ? 'sul' : 'go';
   $('#preco-boi').textContent = b ? n2(b.v) : 'sem dado';
   $('#mud-boi').replaceChildren(...[seta(dif(f))].filter(Boolean));
   $('#cidades').hidden = !D.pracas?.boi;
   const vf = $('#fontes-boi'); vf.hidden = !b; if (b) { vf.textContent = rotulo(b) || b.fontes[0].nome; vf.onclick = () => folha({ nome: 'Boi gordo', v: b.v, un: 'R$ por arroba', ref: b.ref, linhas: [['Onde', onde(b)], ...deFontes(b)], serie: f }); }
   const l = [];
   if (s) l.push({ nome: 'Pago à vista', v: s.vista[r], un: 'R$/@', ref: s.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', serie: x => x.scot_boi && { v: x.scot_boi.vista[r], ref: x.scot_boi.ref } }, { nome: 'Pago em 30 dias', v: s.prazo[r], un: 'R$/@', ref: s.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', serie: x => x.scot_boi && { v: x.scot_boi.prazo[r], ref: x.scot_boi.ref } });
-  if (c) l.push({ nome: 'Boi China', v: c.valor, un: 'R$/@', sub: 'Pago em 30 dias', ref: c.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', serie: x => x.boi_china && { v: x.boi_china.valor, ref: x.boi_china.ref } });
-  if (s) l.push({ nome: 'Diferença para São Paulo', v: s.base_rs, un: 'R$/@', ref: s.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', linhas: [['Em porcentagem', s.base_pct != null ? n2(s.base_pct) + '%' : null]], serie: x => x.scot_boi && { v: x.scot_boi.base_rs, ref: x.scot_boi.ref } });
+  if (s?.base_pct != null) l.push({ nome: 'Diferencial de base', v: s.base_pct, texto: n2(s.base_pct) + '%', un: '', sub: `${n2(s.base_rs)} por arroba`, unidade: 'Goiás em relação a São Paulo', ref: s.ref, fonte: 'Scot Consultoria', link: SC + 'boi-gordo/', linhas: [['Goiás, à vista', `R$ ${n2(s.vista.go)}`], ['São Paulo, à vista', `R$ ${n2(s.vista.sp)}`], ['Diferença', `R$ ${n2(s.base_rs)}/@`]], serie: x => x.scot_boi?.base_pct != null ? { v: x.scot_boi.base_pct, ref: x.scot_boi.ref } : null });
   if (g) l.push({ nome: 'Escala de abate', v: g.escala, texto: f1.format(g.escala) + ' dias', un: '', ref: g.ref, fora: 'De ' + curto(g.ref), fonte: 'Agrobrazil', link: g.link, linhas: [['Média dos negócios', g.preco ? `R$ ${n2(g.preco)}/@` : null]] });
   l.forEach(o => { if (o.serie) o.dif = dif(o.serie); });
   $('#mais-boi').replaceChildren(...l.map(cartao));
@@ -125,8 +124,9 @@ function telaRepo() {
   const fx = [['25_36'], ['13_24'], ['0_12'], ['0_12']];
   alvo.replaceChildren(...r[sexo].map((c, i) => { const m = D.ifag?.[`nelore_${sexo}_${fx[i][0]}`], id = ['25 a 36 meses', '13 a 24 meses', '0 a 12 meses', '0 a 12 meses'][i];
     const ser = x => x.reposicao && { v: x.reposicao[sexo][i].cab, ref: x.reposicao.ref };
-    const b = cartao({ nome: c.nome, v: c.cab, un: '', sub: `${c.peso} kg, R$ ${n2(c.kg)} o kg`, ref: r.ref, fonte: 'Scot Consultoria', link: SC + 'reposicao/', dif: dif(ser), serie: ser, unidade: 'R$ por cabeça', linhas: [['Peso', `${c.peso} kg`], ['Preço por kg', `R$ ${n2(c.kg)}`], ['Paga com', `${f1.format(c.troca)} arrobas de boi`], m ? [`IFAG, ${id}`, `R$ ${f0.format(m.media)} (${m.n} praças, ${curto(m.ref)})`] : null] });
-    return b; }));
+    const arr = c.peso / 30, ida = ['', 'até 18 meses', 'até 12 meses', 'até 8 meses'][i], nome = c.nome.replace(' de ano', ''), pa = f1.format(arr).replace(',0', '');
+    const b = cartao({ nome, v: c.cab, un: '', sub: ida ? `${ida}, ${pa}@` : `${c.peso} kg, ${pa}@`, ref: r.ref, fonte: 'Scot Consultoria', link: SC + 'reposicao/', dif: dif(ser), serie: ser, unidade: 'R$ por cabeça', linhas: [['Idade', ida], ['Peso', `${pa}@ (${c.peso} kg)`], ['Preço por arroba', `R$ ${n2(c.cab / arr)}`], ['Preço por kg', `R$ ${n2(c.kg)}`], ['Troca', `${n2(c.troca)} arrobas de boi gordo`], m ? [`IFAG, ${id}`, `R$ ${f0.format(m.media)} (${m.n} praças, ${curto(m.ref)})`] : null] });
+    b.querySelector('.valor').after(el('span', { class: 'arr' }, `${n2(c.cab / arr)}/@`)); return b; }));
 }
 function telaRacao() {
   const o = [], cid = (k, nome, un, sl) => { const p = media(k); if (!p) return; const f = mesmas(k), c = praca(k); o.push({ nome, fora: reg === 'sul' && !p.sul ? 'Média de Goiás' : null, v: p.v, un, sub: rotulo(p), ref: p.ref, linhas: [['Onde', onde(p)], ...(p.fontes.length > 1 ? deFontes(p) : c ? deCid(c) : []), un === 'saca' ? ['Por tonelada', `R$ ${f0.format(p.v / .06)}`] : null], fonte: p.fontes.length > 1 ? null : p.fontes[0].nome, link: p.fontes.length > 1 ? null : `${CD}${sl}/goias/`, dif: dif(f), serie: f }); };

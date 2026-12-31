@@ -89,8 +89,6 @@ def scot_boi(d, html):
     prazo = {k: faixa(num(l[2]), 150, 900, "boi") for k, l in (("go", go), ("sul", sul), ("sp", sp))}
     d["scot_boi"] = dict(ref=ref, vista=vista, prazo=prazo, base_pct=base,
                          base_rs=round(vista["go"] - vista["sp"], 2))
-    c, refc = acha(tabelas(html), r"Boi China")
-    d["boi_china"] = dict(ref=refc, valor=faixa(num(linha(c, "Goiás")[1]), 150, 900, "china"))
 
 
 def scot_reposicao(d, html):
